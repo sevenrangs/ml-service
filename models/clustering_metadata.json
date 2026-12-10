@@ -1,0 +1,210 @@
+{
+  "model_name": "warung_stock_risk_kmeans",
+  "model_version": "1.0.0",
+  "algorithm": "KMeans (scikit-learn)",
+  "hyperparameters": {
+    "n_clusters": 3,
+    "n_init": 20,
+    "random_state": 42
+  },
+  "n_clusters": 3,
+  "feature_names": {
+    "input_features": [
+      "jumlah_stok",
+      "batas_minimum"
+    ],
+    "model_features": [
+      "rasio_stok_minimum",
+      "selisih_stok"
+    ],
+    "derivation": {
+      "rasio_stok_minimum": "jumlah_stok / batas_minimum",
+      "selisih_stok": "jumlah_stok - batas_minimum"
+    },
+    "scaling": "StandardScaler (fit on training data)"
+  },
+  "excluded_columns": {
+    "product_id, nama_produk": "identity",
+    "status_stok": "rule-based label derived from stock vs minimum (leakage); used only for external validation",
+    "harga_beli_satuan_aktual, harga_jual, margin_rp, margin_persen, nilai_persediaan": "price/value attributes, not stock-out indicators",
+    "kategori, satuan, pemasok_referensi": "categorical descriptors, not stock-out indicators",
+    "sumber_data_*, catatan_validasi": "provenance/notes"
+  },
+  "training_dataset": {
+    "source_file": "data/dataset.csv",
+    "rows_raw": 130,
+    "duplicate_rows": 0,
+    "duplicate_ids": 0,
+    "excluded_non_physical": 4,
+    "excluded_missing_stock": 0,
+    "excluded_invalid_stock": 0,
+    "rows_used": 126,
+    "trained_at": "2026-12-10T12:52:32+00:00"
+  },
+  "model_selection": {
+    "k_range": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "elbow_k": 3,
+    "best_silhouette_k": 5,
+    "selected_k": 3,
+    "scan": [
+      {
+        "k": 2,
+        "inertia": 108.4881613964562,
+        "silhouette": 0.6356067788962358,
+        "davies_bouldin": 0.601934019432961,
+        "calinski_harabasz": 164.03142755648838
+      },
+      {
+        "k": 3,
+        "inertia": 35.710197261441316,
+        "silhouette": 0.7108715094136289,
+        "davies_bouldin": 0.4809974224962745,
+        "calinski_harabasz": 372.49368215571934
+      },
+      {
+        "k": 4,
+        "inertia": 18.262595908217683,
+        "silhouette": 0.7437451259550878,
+        "davies_bouldin": 0.3823938805710779,
+        "calinski_harabasz": 520.4802837177893
+      },
+      {
+        "k": 5,
+        "inertia": 10.139842902397657,
+        "silhouette": 0.7545798499290994,
+        "davies_bouldin": 0.3355903005195656,
+        "calinski_harabasz": 721.5367952567063
+      },
+      {
+        "k": 6,
+        "inertia": 6.804849718256822,
+        "silhouette": 0.6724083820790555,
+        "davies_bouldin": 0.4385234740038109,
+        "calinski_harabasz": 864.7778937679898
+      },
+      {
+        "k": 7,
+        "inertia": 5.209907058432019,
+        "silhouette": 0.6679574588752943,
+        "davies_bouldin": 0.4603622561646845,
+        "calinski_harabasz": 939.4928012684236
+      },
+      {
+        "k": 8,
+        "inertia": 4.283950717967146,
+        "silhouette": 0.6658617694879558,
+        "davies_bouldin": 0.47321064850261446,
+        "calinski_harabasz": 974.7509030019357
+      }
+    ]
+  },
+  "evaluation_metrics": {
+    "silhouette": 0.7109,
+    "davies_bouldin": 0.481,
+    "calinski_harabasz": 372.49,
+    "inertia": 35.7102,
+    "seed_stability_ari": 1.0,
+    "bootstrap_stability_ari": 1.0,
+    "ari_vs_rule_based_status_stok": 0.5791
+  },
+  "cluster_interpretation": {
+    "mapping_rule": "Clusters sorted by centroid rasio_stok_minimum: lowest=Kritis, middle=Waspada, highest=Aman",
+    "cluster_mapping": {
+      "2": "Kritis",
+      "0": "Waspada",
+      "1": "Aman"
+    },
+    "centroids_original_units": {
+      "0": {
+        "rasio_stok_minimum": 1.9298,
+        "selisih_stok": 7.6984
+      },
+      "1": {
+        "rasio_stok_minimum": 3.9484,
+        "selisih_stok": 24.0952
+      },
+      "2": {
+        "rasio_stok_minimum": 0.4466,
+        "selisih_stok": -6.0238
+      }
+    },
+    "profile": [
+      {
+        "cluster_id": 0,
+        "risk_category": "Waspada",
+        "n_products": 63,
+        "rasio_mean": 1.93,
+        "rasio_min": 1.6,
+        "rasio_max": 2.33,
+        "selisih_mean": 7.7,
+        "stok_mean": 15.98,
+        "stok_zero": 0,
+        "batas_min_mean": 8.29,
+        "recommendation": "Stok di atas batas minimum dengan cadangan terbatas. Pantau dan siapkan pemesanan berikutnya."
+      },
+      {
+        "cluster_id": 1,
+        "risk_category": "Aman",
+        "n_products": 21,
+        "rasio_mean": 3.95,
+        "rasio_min": 3.6,
+        "rasio_max": 4.33,
+        "selisih_mean": 24.1,
+        "stok_mean": 32.29,
+        "stok_zero": 0,
+        "batas_min_mean": 8.19,
+        "recommendation": "Cadangan stok besar. Tunda restock; periksa kemungkinan overstock."
+      },
+      {
+        "cluster_id": 2,
+        "risk_category": "Kritis",
+        "n_products": 42,
+        "rasio_mean": 0.45,
+        "rasio_min": 0.0,
+        "rasio_max": 0.8,
+        "selisih_mean": -6.02,
+        "stok_mean": 4.17,
+        "stok_zero": 11,
+        "batas_min_mean": 10.19,
+        "recommendation": "Stok di bawah batas minimum. Prioritaskan restock segera."
+      }
+    ],
+    "crosstab_vs_status_stok": {
+      "Habis": {
+        "Aman": 0,
+        "Kritis": 11,
+        "Waspada": 0
+      },
+      "Menipis": {
+        "Aman": 0,
+        "Kritis": 31,
+        "Waspada": 0
+      },
+      "Normal": {
+        "Aman": 21,
+        "Kritis": 0,
+        "Waspada": 63
+      }
+    }
+  },
+  "limitations": [
+    "Dataset has no sales/demand history; risk reflects stock position vs minimum only, not days-until-stockout.",
+    "Stock quantities are synthetic (sumber_data_persediaan = sintetis_terstruktur); clusters mirror that generation pattern and should be re-validated on real stock data.",
+    "'Waspada' is relative: these products are above the minimum (status 'Normal' in the rule) but hold the smallest buffer (~2x minimum).",
+    "Small training set (126 physical products).",
+    "Non-physical products (pulsa/token) are excluded and return 'Tidak Berlaku'."
+  ],
+  "environment": {
+    "scikit_learn": "1.9.0",
+    "pandas": "2.2.2",
+    "numpy": "1.26.4"
+  }
+}
