@@ -39,7 +39,7 @@
     "excluded_missing_stock": 0,
     "excluded_invalid_stock": 0,
     "rows_used": 126,
-    "trained_at": "2026-12-10T12:52:32+00:00"
+    "trained_at": "2026-12-14T03:51:47+00:00"
   },
   "model_selection": {
     "k_range": [
