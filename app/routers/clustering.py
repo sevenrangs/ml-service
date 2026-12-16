@@ -1,13 +1,18 @@
 from collections import Counter
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from stock_clustering.inference import InputValidationError, StockClusteringPredictor
 
 from ..schemas import (BatchInput, BatchPredictionResponse, ProductStockInput,
                        PredictionResponse)
+from ..security import verify_api_key
 
-router = APIRouter(prefix="/predict", tags=["clustering"])
+router = APIRouter(
+    prefix="/predict",
+    tags=["clustering"],
+    dependencies=[Depends(verify_api_key)],
+)
 
 
 def _predictor(request: Request) -> StockClusteringPredictor:

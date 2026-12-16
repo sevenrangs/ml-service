@@ -1,12 +1,12 @@
-# Pinned to the versions used to train and test the model.
-# scikit-learn/joblib/numpy must match between training and the backend that loads the .pkl.
-pandas==3.0.6
-numpy==2.5.4
-scikit-learn==1.9.1
+# Pinned to the exact ML versions recorded in models/clustering_metadata.json
+# and requirements-runtime.txt so training artifacts (.pkl) stay 100% compatible with Docker runtime.
+numpy==1.26.4
+pandas==2.2.2
+scikit-learn==1.9.0
 joblib==1.6.0
 matplotlib==3.11.2
 seaborn==0.13.2
-fastapi==0.166.0
+fastapi==0.168.0
 pydantic==2.14.4
 uvicorn[standard]==0.56.0
 openpyxl>=3.1   # only needed to re-convert the original .xlsx source

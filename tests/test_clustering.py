@@ -135,12 +135,82 @@ def test_api_batch(client):
 
 
 def test_api_validation(client):
-    assert client.post("/predict/clustering", json={"jumlah_stok": 5}).status_code == 422
-    assert client.post("/predict/clustering", json={"jumlah_stok": 5, "batas_minimum": 0}).status_code == 422
+    r1 = client.post("/predict/clustering", json={"jumlah_stok": 5})
+    assert r1.status_code == 422
+    assert r1.json()["success"] is False and "error" in r1.json()
+
+    r2 = client.post("/predict/clustering", json={"jumlah_stok": 5, "batas_minimum": 0})
+    assert r2.status_code == 422
+    assert r2.json()["success"] is False and "error" in r2.json()
+
+    r3 = client.post("/predict/clustering/batch", json={"products": []})
+    assert r3.status_code == 422
+    assert r3.json()["success"] is False and "error" in r3.json()
 
 
 def test_model_loaded_once(client):
     p1 = client.app.state.predictor
-    client.post("/predict/clustering", json={"jumlah_stok": 5, "batas_minimum": 5})
+    r = client.post("/predict/clustering", json={"jumlah_stok": 5, "batas_minimum": 5})
+    assert "x-process-time-ms" in r.headers
     assert client.app.state.predictor is p1
     assert client.get("/health").json()["status"] == "ok"
+
+
+def test_api_key_authentication(monkeypatch):
+    from app.main import create_app
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("ML_API_KEY", "test-secret-key-123")
+    monkeypatch.delenv("ENABLE_DOCS", raising=False)
+
+    with TestClient(create_app()) as c:
+        assert c.get("/health").status_code == 200
+        assert c.get("/docs").status_code == 404
+
+        r_missing = c.post("/predict/clustering", json={"jumlah_stok": 2, "batas_minimum": 10})
+        assert r_missing.status_code == 401
+        assert r_missing.json() == {"success": False, "error": "Invalid or missing API key"}
+
+        r_wrong = c.post(
+            "/predict/clustering",
+            headers={"X-API-Key": "wrong-key"},
+            json={"jumlah_stok": 2, "batas_minimum": 10},
+        )
+        assert r_wrong.status_code == 401
+
+        r_ok = c.post(
+            "/predict/clustering",
+            headers={"X-API-Key": "test-secret-key-123"},
+            json={"product_id": "PRD-1", "jumlah_stok": 2, "batas_minimum": 10},
+        )
+        assert r_ok.status_code == 200
+        assert r_ok.json()["success"] is True
+
+        r_batch = c.post(
+            "/predict/clustering/batch",
+            headers={"X-API-Key": "test-secret-key-123"},
+            json={"products": [{"product_id": "PRD-1", "jumlah_stok": 2, "batas_minimum": 10}]},
+        )
+        assert r_batch.status_code == 200
+
+
+def test_production_requires_api_key(monkeypatch):
+    from app.main import create_app
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("ML_API_KEY", raising=False)
+
+    with pytest.raises(RuntimeError, match="ML_API_KEY"):
+        with TestClient(create_app()):
+            pass
+
+
+def test_enable_docs_override_in_production(monkeypatch):
+    from app.main import create_app
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("ML_API_KEY", "test-secret-key-123")
+    monkeypatch.setenv("ENABLE_DOCS", "true")
+
+    with TestClient(create_app()) as c:
+        assert c.get("/docs").status_code == 200
