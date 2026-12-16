@@ -1,0 +1,35 @@
+# Template Caddyfile untuk HTTPS otomatis (Let's Encrypt) di VPS pribadi.
+# Ganti ml.domain-anda.com dengan subdomain VPS Anda yang sudah diarahkan (A record) ke IP VPS.
+#
+# Lokasi umum di Linux: /etc/caddy/Caddyfile
+# Setelah edit: sudo systemctl reload caddy
+
+ml.domain-anda.com {
+    encode gzip zstd
+
+    # Batasi ukuran payload (batch 1000 produk << 1MB)
+    request_body {
+        max_size 1MB
+    }
+
+    # Opsional: aktifkan blok di bawah jika ingin membatasi akses HANYA dari IP VPS tim backend.
+    # @blocked not remote_ip 203.0.113.10
+    # respond @blocked 403
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        -Server
+    }
+
+    reverse_proxy 127.0.0.1:8000 {
+        health_uri /health
+        health_interval 30s
+        health_timeout 5s
+        transport http {
+            dial_timeout 3s
+            response_header_timeout 15s
+        }
+    }
+}
